@@ -19,5 +19,7 @@ class IdempotencyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/webhook-idempotency.php', 'webhook-idempotency');
+
+        $this->app->singleton(KeyResolvers::class);
     }
 }

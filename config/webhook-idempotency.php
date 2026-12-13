@@ -24,7 +24,15 @@ return [
     // How long a claimed key blocks a retried duplicate.
     'ttl_seconds' => 86400,
 
-    // Status code returned to the provider for a duplicate delivery.
-    // 200 tells most providers "received, do not retry again".
+    // Status code returned to the provider for a duplicate delivery, ONLY
+    // when the original delivery's response hasn't been cached yet (a
+    // genuine concurrent retry raced the first one). Once the original
+    // response is cached, a duplicate gets that real response back
+    // instead — see replay_headers below.
     'duplicate_status' => 200,
+
+    // Which response headers get cached and replayed on a duplicate
+    // delivery, alongside the status code and body. Keep this short and
+    // deliberate — it is replayed verbatim to the provider.
+    'replay_headers' => ['Content-Type'],
 ];
