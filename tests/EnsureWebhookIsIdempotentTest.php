@@ -65,4 +65,35 @@ class EnsureWebhookIsIdempotentTest extends TestCase
         $this->assertSame(1, $handlerCalls);
         $this->assertSame('ok', $retry->getData(true)['status']);
     }
+
+    public function test_stripe_style_retry_is_deduped_even_though_the_signature_header_differs(): void
+    {
+        // This is what a REAL Stripe retry looks like: the event id in the
+        // body is identical, but Stripe-Signature carries a fresh timestamp
+        // (and therefore a different value) on every delivery attempt. If
+        // the signature header were ever checked before the payload id,
+        // this would NOT dedupe — that was the bug this test guards
+        // against.
+        $body = '{"id":"evt_stripe_retry","type":"checkout.session.completed"}';
+
+        $first = Request::create('/webhook', 'POST', [], [], [], [], $body);
+        $first->headers->set('Stripe-Signature', 't=1700000000,v1=' . hash('sha256', 'attempt-1'));
+
+        $second = Request::create('/webhook', 'POST', [], [], [], [], $body);
+        $second->headers->set('Stripe-Signature', 't=1700000120,v1=' . hash('sha256', 'attempt-2'));
+
+        $middleware = $this->app->make(EnsureWebhookIsIdempotent::class);
+        $handlerCalls = 0;
+        $next = function () use (&$handlerCalls) {
+            $handlerCalls++;
+
+            return response()->json(['status' => 'ok']);
+        };
+
+        $middleware->handle($first, $next);
+        $retry = $middleware->handle($second, $next);
+
+        $this->assertSame(1, $handlerCalls);
+        $this->assertSame('duplicate_ignored', $retry->getData(true)['status']);
+    }
 }

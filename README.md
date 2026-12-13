@@ -20,7 +20,7 @@ php artisan vendor:publish --tag=webhook-idempotency-config
 ## Use
 
 ```php
-Route::post('/webhooks/stripe', StripeWebhookController::class)
+Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle'])
     ->middleware('webhook.idempotent');
 ```
 
@@ -29,6 +29,20 @@ headers to check, how long a key blocks a retry, and what status to return
 for a duplicate. A handler that fails (4xx/5xx) releases its claim, so a
 genuine retry after a real failure is still processed — only a true
 duplicate of a successful delivery is swallowed.
+
+The dedup key is resolved from `config('webhook-idempotency.payload_id_field')`
+(the body's own event id, checked first) and then `header_keys`, in that
+order — see the config file comments. Deliberately NOT in the default
+`header_keys` list: a provider's signature header (e.g. Stripe-Signature).
+Most providers, Stripe included, recompute that signature on every
+delivery attempt, so it differs between the original delivery and a retry
+of the exact same event — using it as the dedup key would silently defeat
+the whole point of this package.
+
+## Requirements
+
+- PHP ^8.1
+- Laravel / Illuminate ^10, ^11, ^12 or ^13
 
 ## Why this exists
 

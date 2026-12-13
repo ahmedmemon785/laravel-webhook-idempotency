@@ -50,18 +50,25 @@ class EnsureWebhookIsIdempotent
 
     private function resolveKey(Request $request): string
     {
+        // Checked first: most providers (Stripe included) put a stable event
+        // id in the body that is identical across every delivery attempt of
+        // the same event. A signature header is NOT a safe fallback before
+        // this — providers commonly recompute the signature per attempt
+        // (Stripe embeds the delivery timestamp in Stripe-Signature), so the
+        // header value differs between the original delivery and its retry
+        // even though it is the same event.
+        $idField = config('webhook-idempotency.payload_id_field');
+
+        if ($idField && $request->filled($idField)) {
+            return 'payload-id:' . $request->input($idField);
+        }
+
         $headerKeys = config('webhook-idempotency.header_keys', []);
 
         foreach ($headerKeys as $header) {
             if ($request->hasHeader($header)) {
                 return $header . ':' . $request->header($header);
             }
-        }
-
-        $idField = config('webhook-idempotency.payload_id_field');
-
-        if ($idField && $request->filled($idField)) {
-            return 'payload-id:' . $request->input($idField);
         }
 
         return 'payload-hash:' . hash('sha256', $request->getContent());
