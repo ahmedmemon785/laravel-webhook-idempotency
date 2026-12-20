@@ -93,6 +93,10 @@ Built by [Digisys Alpha](https://digisysalpha.com) out of recurring webhook
 reliability work for payment integrations. Not tied to any one client or
 gateway — it's a standalone guard any Laravel app accepting webhooks can use.
 
+## Need a hand with failing webhooks or checkout?
+
+Digisys Alpha offers a Webhook Health Check: a fixed $450, written findings 3 business days from access, read-only access to your code and payment dashboard. If you want the problems fixed, you get a written price before any work starts. Details: [digisysalpha.com/services](https://digisysalpha.com/services).
+
 ## License
 
 MIT
