@@ -59,8 +59,12 @@ and pass that name to the middleware:
 ```php
 // In a service provider's boot():
 app(\DigisysAlpha\WebhookIdempotency\KeyResolvers::class)
-    ->register('stripe', fn ($request) => $request->input('data.object.id'));
+    ->register('stripe', fn ($request) => $request->input('id'));
 ```
+
+Return the id of the **event**, not of the object inside it. One Stripe
+payment produces several events that share the same `data.object.id`, so
+keying on that would drop the later ones as duplicates.
 
 ```php
 Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle'])
